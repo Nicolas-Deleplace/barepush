@@ -2,7 +2,7 @@
 Contributors: nicolasdeleplace
 Tags: push, notifications, web push, pwa, service worker
 Requires at least: 6.4
-Tested up to: 6.9
+Tested up to: 7.0
 Requires PHP: 8.1
 Stable tag: 1.0.0
 License: GPLv2 or later
@@ -28,6 +28,23 @@ directory.
 * Filters to answer per subscriber, target post types, or extend the service worker
 
 Requires HTTPS, as all Web Push does.
+
+= External services =
+
+Web Push cannot work without the push service of the visitor's own browser, so this
+plugin sends requests to it. Which service that is depends entirely on the browser, and
+the address is supplied by the browser itself when a visitor subscribes:
+
+* Chrome, Edge and most Chromium browsers: Firebase Cloud Messaging, by Google ([terms](https://firebase.google.com/terms), [privacy](https://firebase.google.com/support/privacy))
+* Firefox: Mozilla Push Service ([privacy](https://www.mozilla.org/privacy/))
+* Safari, iOS: Apple Push Notification service ([privacy](https://www.apple.com/legal/privacy/))
+* Some Windows configurations: Windows Notification Service, by Microsoft ([privacy](https://privacy.microsoft.com/privacystatement))
+
+A request is sent to that service when you publish a post, once per subscriber, and when
+you use the test button. Each request contains no post content and nothing identifying a
+reader: only the signed VAPID token, which includes the contact email address you enter
+in the settings, as the specification requires. No other data is transmitted, and the
+plugin makes no request of its own from the front end.
 
 == Installation ==
 
