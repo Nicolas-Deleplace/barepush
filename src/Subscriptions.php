@@ -79,7 +79,11 @@ final class Subscriptions
     {
         global $wpdb;
 
-        $t        = self::table();
+        $t = self::table();
+
+        // A table name cannot be a prepared placeholder, so it is interpolated. It comes
+        // from $wpdb->prefix and never from a request. The endpoint is prepared.
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $existing = $wpdb->get_var($wpdb->prepare("SELECT id FROM {$t} WHERE endpoint = %s", $endpoint));
 
         $data = [
@@ -91,9 +95,11 @@ final class Subscriptions
         ];
 
         if ($existing) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             $wpdb->update($t, $data, ['id' => (int) $existing]);
         } else {
             $data['created_at'] = current_time('mysql');
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             $wpdb->insert($t, $data);
         }
     }
@@ -110,6 +116,9 @@ final class Subscriptions
     public static function count(): int
     {
         global $wpdb;
+
+        // Own table, no user input in the query, admin-only display.
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         return (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . self::table());
     }
 
@@ -122,6 +131,10 @@ final class Subscriptions
     public static function for_segment(string $segment): array
     {
         global $wpdb;
+
+        // Own table, no user input in the query. Segment filtering happens in PHP below,
+        // because a subscriber with no segments must match every segment.
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = $wpdb->get_results('SELECT * FROM ' . self::table());
         if (! $rows) {
             return [];
@@ -142,7 +155,9 @@ final class Subscriptions
     public static function find(string $endpoint): ?object
     {
         global $wpdb;
-        $t   = self::table();
+        $t = self::table();
+
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$t} WHERE endpoint = %s", $endpoint));
         return $row ?: null;
     }
@@ -150,6 +165,8 @@ final class Subscriptions
     public static function delete_endpoint(string $endpoint): void
     {
         global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $wpdb->delete(self::table(), ['endpoint' => $endpoint]);
     }
 

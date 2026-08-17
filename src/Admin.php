@@ -43,30 +43,33 @@ final class Admin
         exit;
     }
 
-    private static function guard(string $nonce): void
+    private static function require_cap(): void
     {
         if (! current_user_can(self::CAP)) {
             wp_die(esc_html__('You are not allowed to do this.', 'barepush'));
         }
-        check_admin_referer($nonce);
     }
 
     public static function handle_keys(): void
     {
-        self::guard('barepush_keys');
+        self::require_cap();
+        check_admin_referer('barepush_keys');
+
         self::redirect(VAPID::generate() ? 'keys_ok' : 'keys_err');
     }
 
     public static function handle_settings(): void
     {
-        self::guard('barepush_settings');
+        self::require_cap();
+        check_admin_referer('barepush_settings');
 
-        $email = sanitize_email((string) ($_POST['barepush_email'] ?? ''));
+        // WordPress adds slashes to $_POST, so unslash before sanitizing.
+        $email = sanitize_email((string) wp_unslash($_POST['barepush_email'] ?? ''));
         if (is_email($email)) {
             update_option(VAPID::OPTION_EMAIL, $email);
         }
 
-        $views = max(0, min(20, (int) ($_POST['barepush_prompt_views'] ?? 2)));
+        $views = min(20, absint(wp_unslash($_POST['barepush_prompt_views'] ?? 2)));
         update_option(Front::OPTION_PROMPT, $views);
 
         self::redirect('saved');
@@ -74,7 +77,9 @@ final class Admin
 
     public static function handle_test(): void
     {
-        self::guard('barepush_test');
+        self::require_cap();
+        check_admin_referer('barepush_test');
+
         self::redirect('test_' . Notifier::send_all());
     }
 
@@ -83,7 +88,9 @@ final class Admin
         $has    = VAPID::has_keys();
         $count  = Subscriptions::count();
         $secure = is_ssl() || in_array(wp_parse_url(home_url(), PHP_URL_HOST), ['localhost', '127.0.0.1'], true);
-        $notice = isset($_GET['barepush_notice']) ? sanitize_key((string) $_GET['barepush_notice']) : '';
+        // Read-only: names which confirmation message to show. Nothing acts on it.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $notice = isset($_GET['barepush_notice']) ? sanitize_key((string) wp_unslash($_GET['barepush_notice'])) : '';
         $action = static fn (string $a, string $n): string => wp_nonce_url(admin_url('admin-post.php?action=' . $a), $n);
         ?>
         <div class="wrap">
