@@ -1,0 +1,12 @@
+# Normalise line endings in the repository: LF in the index, whatever the OS.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.gif binary
+*.zip binary
+
+# Excluded from `git archive`, so a generated release zip carries only the plugin.
+/.editorconfig  export-ignore
+/.gitattributes export-ignore
+/.gitignore     export-ignore
